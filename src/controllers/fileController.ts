@@ -1,6 +1,7 @@
 import {Request, Response} from "express";
 import File from "../models/fileModel";
 import { errorResponse, successResponse } from "../utils/serverResponse";
+import mongoose from "mongoose";
 
 const FileController = {
     upload: async(req: Request, res: Response) => {
@@ -67,6 +68,42 @@ const FileController = {
         return successResponse(res, {}, "File deleted successfully");
     } catch (err: any) {
         return errorResponse(res, err.message || "Failed to delete", 500);
+    }
+  },
+
+  deleteManyFiles: async (req: Request, res: Response) => {
+    try {
+      const { ids } = req.body;
+
+      if (!Array.isArray(ids) || ids.length === 0) {
+        return errorResponse(res, "ids must be a non-empty array", 400);
+      }
+
+      if (ids.length > 100) {
+        return errorResponse(res, "Cannot delete more than 100 files at once", 400);
+      }
+
+      const invalidIds = ids.filter(
+        (id) => typeof id !== "string" || !mongoose.Types.ObjectId.isValid(id)
+      );
+      if (invalidIds.length > 0) {
+        return errorResponse(res, "One or more ids are invalid", 400);
+      }
+
+      const uniqueIds = [...new Set(ids)];
+
+      const result = await File.deleteMany({ _id: { $in: uniqueIds } });
+
+      return successResponse(
+        res,
+        {
+          requested: uniqueIds.length,
+          deletedCount: result.deletedCount,
+        },
+        `${result.deletedCount} file(s) deleted successfully`
+      );
+    } catch (err: any) {
+      return errorResponse(res, err.message || "Failed to delete files", 500);
     }
   },
 }

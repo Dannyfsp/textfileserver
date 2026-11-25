@@ -21,6 +21,7 @@ router.use(requireStaticAuth);
 router.get("/", FileController.allFiles);
 router.get("/:id", FileController.downloadFile);
 router.post("/upload", upload.single("file"), FileController.upload);
+router.delete("/", FileController.deleteManyFiles);
 router.delete("/:id", FileController.deleteFile);
 
 export default router;
